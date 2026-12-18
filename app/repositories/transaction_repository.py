@@ -17,6 +17,18 @@ class TransactionRepository:
     def get_by_id(self, transaction_id: int) -> Transaction | None:
         return self.session.get(Transaction, transaction_id)
 
+    def daily_withdrawal_total(self, account_id: int, start: datetime, end: datetime) -> Decimal:
+        statement = (
+            select(func.coalesce(func.sum(Transaction.montant), 0))
+            .join(Retrait, Retrait.idtransaction == Transaction.id)
+            .where(
+                Retrait.idcompte == account_id,
+                Transaction.date >= start,
+                Transaction.date <= end,
+            )
+        )
+        return self.session.scalar(statement) or Decimal("0.00")
+
     def list(
         self,
         *,
